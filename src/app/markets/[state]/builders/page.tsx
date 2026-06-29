@@ -3,11 +3,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { BuilderCard } from '@/components/builders/BuilderCard'
-import { BuildersFilter } from '@/components/builders/BuildersFilter'
 import { US_STATES, APP_NAME } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
+import { RichContent } from '@/components/ui/RichContent'
 import {
   Building2,
   BarChart3,
@@ -15,12 +14,6 @@ import {
   Search,
 } from 'lucide-react'
 import { JsonLd } from '@/components/seo/JsonLd'
-
-const builderSizeOptions = [
-  { label: 'National (20+ states)', value: 'national' },
-  { label: 'Regional (5-19 states)', value: 'regional' },
-  { label: 'Local (1-4 states)', value: 'local' },
-]
 
 interface MarketBuildersPageProps {
   params: Promise<{ state: string }>
@@ -30,7 +23,7 @@ interface MarketBuildersPageProps {
 export async function generateMetadata({ params }: MarketBuildersPageProps): Promise<Metadata> {
   const { state } = await params
   const stateInfo = US_STATES.find(s => s.slug === state.toLowerCase())
-  
+
   if (!stateInfo) return {}
 
   const supabase = await createClient()
@@ -97,21 +90,13 @@ function parseKeyStats(value: string | null | undefined) {
   return stats
 }
 
-function textParagraphs(value: string | null | undefined) {
-  if (!value) return []
-  return value
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-}
-
 export default async function MarketBuildersPage(props: MarketBuildersPageProps) {
   const params = await props.params
   const searchParams = await props.searchParams
-  
+
   const stateSlug = params.state.toLowerCase()
   const stateInfo = US_STATES.find(s => s.slug === stateSlug)
-  
+
   if (!stateInfo) {
     notFound()
   }
@@ -140,11 +125,10 @@ export default async function MarketBuildersPage(props: MarketBuildersPageProps)
   let displayBuilders = builderData.map(b => {
     const rawCommunities = safeArray(b.communities)
     const rawBuilderMarkets = safeArray(b.builder_markets)
-    
-    // Get unique state codes from communities + builder_markets
+
     const statesFromCommunities = rawCommunities.map((c: any) => (c.state_code || c.state || '').toUpperCase())
     const statesFromBuilderMarkets = rawBuilderMarkets.map((m: any) => (m.state_code || '').toUpperCase())
-    
+
     const activeMarkets = Array.from(new Set([...statesFromCommunities, ...statesFromBuilderMarkets])).filter(Boolean).sort()
 
     let minPrice = Infinity
@@ -176,14 +160,13 @@ export default async function MarketBuildersPage(props: MarketBuildersPageProps)
       priceRange: {
         min: validPrices ? minPrice : 0,
         max: validPrices ? maxPrice : 0,
-        label: priceRangeLabel
+        label: priceRangeLabel,
       },
-      featuredCommunities: [], // Add real communities here later if needed
+      featuredCommunities: [],
       logo: b.logo_url || '/placeholder-builder.svg',
     }
   })
 
-  // Pre-filter exactly to the current state code
   displayBuilders = displayBuilders.filter(b => b.activeMarkets.includes(stateInfo.code.toUpperCase()))
 
   if (query) {
@@ -227,6 +210,13 @@ export default async function MarketBuildersPage(props: MarketBuildersPageProps)
   const { data: { user } } = await supabase.auth.getUser()
   const isAdmin = !!user
 
+  const contentSections = [
+    { title: 'State Market Overview', content: statePage?.market_overview },
+    { title: 'Builder Landscape', content: statePage?.builder_landscape },
+    { title: 'Featured Cities', content: statePage?.featured_cities },
+    { title: 'FAQs', content: statePage?.faqs },
+  ].filter((s): s is { title: string; content: string } => Boolean(s.content))
+
   return (
     <>
       <JsonLd data={{
@@ -251,10 +241,10 @@ export default async function MarketBuildersPage(props: MarketBuildersPageProps)
       }} />
 
       <div className="min-h-screen bg-slate-50">
-        {/* Navigation Breadcrumbs */}
+        {/* Breadcrumb */}
         <div className="bg-slate-900 border-b border-white/10">
           <div className="container mx-auto px-4 py-3">
-             <nav className="text-sm text-slate-400">
+            <nav className="text-sm text-slate-400">
               <Link href="/" className="hover:text-white transition-colors">Home</Link>
               <span className="mx-2">/</span>
               <Link href="/builders" className="hover:text-white transition-colors">Builders</Link>
@@ -264,30 +254,32 @@ export default async function MarketBuildersPage(props: MarketBuildersPageProps)
           </div>
         </div>
 
-        {/* Hero Section */}
+        {/* Hero — heading centered, intro paragraph left-aligned */}
         <section className="bg-slate-900 text-white py-12 md:py-16">
           <div className="container mx-auto px-4">
-            <div className="max-w-4xl mx-auto text-center">
-              <Badge className="mb-4 bg-emerald-600 hover:bg-emerald-700">
-                <MapPin className="h-3 w-3 mr-1" />
-                {stateInfo.name} Market
-              </Badge>
-              <h1 className="text-3xl md:text-5xl font-bold mb-4">
-                Top Builders in
-                <span className="block text-emerald-400">{stateInfo.name}</span>
-              </h1>
-              <p className="text-lg text-slate-300 mb-8 max-w-2xl mx-auto">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center">
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-400 uppercase tracking-wider">
+                  <MapPin className="h-4 w-4" />
+                  {stateInfo.name} Market
+                </span>
+                <h1 className="text-3xl md:text-5xl font-bold mt-3 mb-4">
+                  Top Builders in
+                  <span className="block text-emerald-400">{stateInfo.name}</span>
+                </h1>
+              </div>
+              <p className="text-lg text-slate-300 mb-8 max-w-2xl">
                 {statePage?.intro || `Browse verified builders serving ${stateInfo.name}. Community and home inventory is coming soon.`}
               </p>
               {(stateStats.length > 0 || displayBuilders.length > 0) && (
-                <div className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="rounded-lg border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
+                <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="rounded-lg border border-white/15 bg-white/10 p-4 backdrop-blur-sm text-center">
                     <Building2 className="mx-auto mb-2 h-5 w-5 text-emerald-400" />
                     <p className="text-2xl font-bold">{displayBuilders.length}</p>
                     <p className="text-sm text-slate-300">Builders</p>
                   </div>
                   {stateStats.slice(0, 3).map((stat) => (
-                    <div key={stat.metric} className="rounded-lg border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
+                    <div key={stat.metric} className="rounded-lg border border-white/15 bg-white/10 p-4 backdrop-blur-sm text-center">
                       <BarChart3 className="mx-auto mb-2 h-5 w-5 text-emerald-400" />
                       <p className="text-2xl font-bold">{stat.value}</p>
                       <p className="text-sm text-slate-300">{stat.metric}</p>
@@ -299,32 +291,8 @@ export default async function MarketBuildersPage(props: MarketBuildersPageProps)
           </div>
         </section>
 
-        {(statePage?.market_overview || statePage?.builder_landscape || statePage?.featured_cities || statePage?.faqs) && (
-          <section className="border-b border-slate-200 bg-white py-10">
-            <div className="container mx-auto px-4">
-              <div className="grid gap-6 lg:grid-cols-2">
-                {[
-                  ['State Market Overview', statePage.market_overview],
-                  ['Builder Landscape', statePage.builder_landscape],
-                  ['Featured Cities', statePage.featured_cities],
-                  ['FAQs', statePage.faqs],
-                ].filter((section): section is [string, string] => Boolean(section[1])).map(([title, content]) => (
-                  <article key={title} className="rounded-lg border border-slate-200 bg-slate-50 p-5">
-                    <h2 className="text-lg font-semibold text-slate-950">{title}</h2>
-                    <div className="mt-3 space-y-3 text-sm leading-6 text-slate-700">
-                      {textParagraphs(content).map((paragraph) => (
-                        <p key={paragraph}>{paragraph}</p>
-                      ))}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Search Bar Section */}
-        <section className="py-6 -mt-4">
+        {/* Search — full-width, directly after hero */}
+        <section className="py-6">
           <div className="container mx-auto px-4">
             <Card className="shadow-lg border-0">
               <CardContent className="p-4">
@@ -339,103 +307,91 @@ export default async function MarketBuildersPage(props: MarketBuildersPageProps)
                       className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                     />
                   </div>
-                  <div className="flex gap-2">
-                    <Button className="h-12 px-8 bg-emerald-600 hover:bg-emerald-700 w-full sm:w-auto">
-                      Search
-                    </Button>
-                  </div>
+                  <Button className="h-12 px-8 bg-emerald-600 hover:bg-emerald-700 w-full md:w-auto">
+                    Search
+                  </Button>
                 </form>
               </CardContent>
             </Card>
           </div>
         </section>
 
-        {/* Main Content */}
-        <section className="py-8">
+        {/* Builder List — full-width, no sidebar */}
+        <section className="pb-12">
           <div className="container mx-auto px-4">
-            <div className="flex flex-col lg:flex-row gap-6">
-              {/* Filters Sidebar */}
-              <aside className="hidden lg:block lg:w-64 flex-shrink-0">
-                <div className="sticky top-24 space-y-4 max-h-[calc(100vh-120px)] overflow-y-auto pr-2 pb-4">
-                  <BuildersFilter
-                    title="Builder Size"
-                    options={builderSizeOptions.map(s => ({ ...s, checked: selectedSizes.includes(s.value) }))}
-                    type="radio"
-                    searchParamKey="size"
-                  />
-                </div>
-              </aside>
-
-              {/* Results */}
-              <div className="flex-1">
-                {/* Results Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-                  <div>
-                    <h2 className="text-xl font-semibold text-slate-900">
-                      {stateInfo.name} Builders
-                    </h2>
-                    <p className="text-sm text-slate-500">
-                      Showing {displayBuilders.length} builders
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-slate-500">Sort by:</span>
-                    <select className="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                      <option>Featured</option>
-                      <option>Highest Rated</option>
-                      <option>Most Communities</option>
-                      <option>Alphabetical</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Builder Cards Grid */}
-                <div className="space-y-4">
-                  {paginatedBuilders.length > 0 ? (
-                    paginatedBuilders.map((builder) => (
-                      <BuilderCard
-                        key={builder.id}
-                        builder={builder}
-                        isAdmin={isAdmin}
-                      />
-                    ))
-                  ) : (
-                    <div className="p-8 text-center bg-white rounded-lg border border-slate-200">
-                       <Building2 className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                       <h3 className="text-lg font-medium text-slate-900">No builders found</h3>
-                       <p className="text-slate-500 mt-1">Try adjusting your filters or check back later for new builders in {stateInfo.name}.</p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Pagination */}
-                {totalPages > 1 && (
-                  <div className="mt-8 flex items-center justify-center gap-2">
-                    <Button variant="outline" size="sm" disabled={page <= 1} asChild={page > 1}>
-                      {page > 1 ? (
-                        <Link scroll={false} href={`/builders/${stateInfo.slug}?${buildQueryString({ page: String(page - 1) })}`}>Previous</Link>
-                      ) : (
-                        <span>Previous</span>
-                      )}
-                    </Button>
-
-                    <span className="text-sm text-slate-500 px-4">
-                      Page {page} of {totalPages}
-                    </span>
-
-                    <Button variant="outline" size="sm" disabled={page >= totalPages} asChild={page < totalPages}>
-                      {page < totalPages ? (
-                        <Link scroll={false} href={`/builders/${stateInfo.slug}?${buildQueryString({ page: String(page + 1) })}`}>Next</Link>
-                      ) : (
-                        <span>Next</span>
-                      )}
-                    </Button>
-                  </div>
-                )}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">
+                  {stateInfo.name} Builders
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Showing {totalResults} builder{totalResults !== 1 ? 's' : ''}
+                </p>
               </div>
             </div>
+
+            <div className="space-y-4">
+              {paginatedBuilders.length > 0 ? (
+                paginatedBuilders.map((builder) => (
+                  <BuilderCard
+                    key={builder.id}
+                    builder={builder}
+                    isAdmin={isAdmin}
+                  />
+                ))
+              ) : (
+                <div className="p-8 text-center bg-white rounded-lg border border-slate-200">
+                  <Building2 className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                  <h3 className="text-lg font-medium text-slate-900">No builders found</h3>
+                  <p className="text-slate-500 mt-1">
+                    Try adjusting your search or check back later for new builders in {stateInfo.name}.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="mt-8 flex items-center justify-center gap-2">
+                <Button variant="outline" size="sm" disabled={page <= 1} asChild={page > 1}>
+                  {page > 1 ? (
+                    <Link scroll={false} href={`/builders/${stateInfo.slug}?${buildQueryString({ page: String(page - 1) })}`}>Previous</Link>
+                  ) : (
+                    <span>Previous</span>
+                  )}
+                </Button>
+                <span className="text-sm text-slate-500 px-4">
+                  Page {page} of {totalPages}
+                </span>
+                <Button variant="outline" size="sm" disabled={page >= totalPages} asChild={page < totalPages}>
+                  {page < totalPages ? (
+                    <Link scroll={false} href={`/builders/${stateInfo.slug}?${buildQueryString({ page: String(page + 1) })}`}>Next</Link>
+                  ) : (
+                    <span>Next</span>
+                  )}
+                </Button>
+              </div>
+            )}
           </div>
         </section>
+
+        {/* Content boxes — after builders, full-width stacked, HTML rendering */}
+        {contentSections.length > 0 && (
+          <section className="border-t border-slate-200 bg-white py-10">
+            <div className="container mx-auto px-4">
+              <div className="flex flex-col gap-6">
+                {contentSections.map(({ title, content }) => (
+                  <article key={title} className="rounded-lg border border-slate-200 bg-slate-50 p-6">
+                    <h2 className="text-lg font-semibold text-slate-950 mb-3">{title}</h2>
+                    <RichContent
+                      content={content}
+                      className="text-sm leading-6 text-slate-700"
+                    />
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
       </div>
     </>
   )
