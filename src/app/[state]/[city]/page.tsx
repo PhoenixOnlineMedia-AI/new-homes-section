@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { generateBreadcrumbSchema, generatePlaceSchema } from '@/components/seo/JsonLd'
 import { BuilderCard } from '@/components/builders/BuilderCard'
+import { RichContent } from '@/components/ui/RichContent'
 import { US_STATES, APP_NAME, APP_URL } from '@/lib/constants'
 import { LAUNCH_HIDE_INVENTORY } from '@/lib/launch'
 import {
@@ -329,7 +330,7 @@ export default async function CityPage({ params }: CityPageProps) {
 
   const keyStats = parseKeyStats(marketPage?.key_stats)
   const faqs = parseFaqs(marketPage?.faqs)
-  const cityOverviewParagraphs = textParagraphs(marketPage?.city_overview)
+  const hasCityOverview = Boolean(marketPage?.city_overview)
 
   // Extract other active cities in this state
   const otherCities = new Set<string>()
@@ -423,49 +424,7 @@ export default async function CityPage({ params }: CityPageProps) {
           </div>
         </section>
 
-        {cityOverviewParagraphs.length > 0 && (
-          <section className="border-b border-slate-200 bg-white py-7">
-            <div className="container mx-auto px-4">
-              <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
-                <div>
-                  <p className="text-sm font-semibold text-emerald-700">City overview</p>
-                  <h2 className="mt-1 text-xl font-bold text-slate-950">
-                    About {cityName}
-                  </h2>
-                </div>
-                <div className="max-w-4xl space-y-3 text-sm leading-7 text-slate-700 md:text-base">
-                  {cityOverviewParagraphs.map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {keyStats.length > 0 && (
-          <section className="border-b border-slate-200 bg-slate-50 py-6">
-            <div className="container mx-auto px-4">
-              <div className="mb-4 flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-emerald-600" />
-                <h2 className="text-lg font-bold text-slate-900">{cityName} Market Snapshot</h2>
-              </div>
-              <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-                {keyStats.slice(0, 12).map((stat) => (
-                  <div key={stat.metric} className="flex min-w-0 gap-3 border-t border-slate-200 pt-3">
-                    <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{stat.metric}</p>
-                      <p className="mt-1 line-clamp-2 text-sm font-semibold leading-6 text-slate-950">{stat.value}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Builders Section */}
+        {/* Builders Section — moved directly after hero */}
         <section className="py-12">
           <div className="container mx-auto px-4">
             <div className="flex flex-col md:flex-row md:items-end md:justify-between mb-10">
@@ -539,6 +498,48 @@ export default async function CityPage({ params }: CityPageProps) {
             )}
           </div>
         </section>
+
+        {/* City Overview — after builders */}
+        {hasCityOverview && (
+          <section className="border-t border-b border-slate-200 bg-white py-7">
+            <div className="container mx-auto px-4">
+              <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
+                <div>
+                  <p className="text-sm font-semibold text-emerald-700">City overview</p>
+                  <h2 className="mt-1 text-xl font-bold text-slate-950">
+                    About {cityName}
+                  </h2>
+                </div>
+                <RichContent
+                  content={marketPage?.city_overview || ''}
+                  className="max-w-4xl text-sm leading-7 text-slate-700 md:text-base"
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {keyStats.length > 0 && (
+          <section className="border-b border-slate-200 bg-slate-50 py-6">
+            <div className="container mx-auto px-4">
+              <div className="mb-4 flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-emerald-600" />
+                <h2 className="text-lg font-bold text-slate-900">{cityName} Market Snapshot</h2>
+              </div>
+              <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                {keyStats.slice(0, 12).map((stat) => (
+                  <div key={stat.metric} className="flex min-w-0 gap-3 border-t border-slate-200 pt-3">
+                    <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{stat.metric}</p>
+                      <p className="mt-1 line-clamp-2 text-sm font-semibold leading-6 text-slate-950">{stat.value}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {!LAUNCH_HIDE_INVENTORY && (
         <section className="py-12 bg-white">
@@ -641,7 +642,7 @@ export default async function CityPage({ params }: CityPageProps) {
                 </div>
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="flex flex-col gap-6">
                 {marketInfoSections.map((section) => {
                   const content = marketPage?.[section.key]
                   if (!content) return null
@@ -655,11 +656,10 @@ export default async function CityPage({ params }: CityPageProps) {
                         </div>
                         <h3 className="text-xl font-bold text-slate-950">{section.title}</h3>
                       </div>
-                      <div className="space-y-4 text-sm leading-7 text-slate-700">
-                        {textParagraphs(content).map((paragraph) => (
-                          <p key={paragraph}>{paragraph}</p>
-                        ))}
-                      </div>
+                      <RichContent
+                        content={content}
+                        className="text-sm leading-7 text-slate-700"
+                      />
                     </article>
                   )
                 })}
