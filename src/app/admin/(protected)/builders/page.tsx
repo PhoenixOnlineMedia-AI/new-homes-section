@@ -12,6 +12,7 @@ import {
 import { Building2, Plus, Upload } from 'lucide-react'
 import Link from 'next/link'
 import type { Builder } from '@/lib/supabase/database.types'
+import { BuilderDeleteButton } from '@/components/admin/BuilderDeleteButton'
 
 export default async function BuildersAdminPage() {
   const supabase = await createClient()
@@ -88,11 +89,17 @@ export default async function BuildersAdminPage() {
                     <TableCell>{builder.phone || '-'}</TableCell>
                     <TableCell>{builder.rating || '-'}</TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="sm" asChild>
-                        <Link href={`/admin/builders/${builder.id}/edit`}>
-                          Edit
-                        </Link>
-                      </Button>
+                      <div className="flex items-start gap-2">
+                        <Button variant="ghost" size="sm" asChild>
+                          <Link href={`/admin/builders/${builder.id}/edit`}>
+                            Edit
+                          </Link>
+                        </Button>
+                        <BuilderDeleteButton
+                          builderId={builder.id}
+                          builderName={builder.name}
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
