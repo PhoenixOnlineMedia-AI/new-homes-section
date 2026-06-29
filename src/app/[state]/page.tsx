@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { generateBreadcrumbSchema, generatePlaceSchema } from '@/components/seo/JsonLd'
 import { BuilderCard } from '@/components/builders/BuilderCard'
+import { RichContent } from '@/components/ui/RichContent'
 import { US_STATES, APP_NAME, APP_URL } from '@/lib/constants'
 import {
   BarChart3,
@@ -392,11 +393,10 @@ export default async function StatePage({ params }: StatePageProps) {
                 ].filter((section): section is [string, string] => Boolean(section[1])).map(([title, content]) => (
                   <article key={title} className="rounded-lg border border-slate-200 bg-slate-50 p-5">
                     <h2 className="text-lg font-semibold text-slate-950">{title}</h2>
-                    <div className="mt-3 space-y-3 text-sm leading-6 text-slate-700">
-                      {textParagraphs(content).map((paragraph) => (
-                        <p key={paragraph}>{paragraph}</p>
-                      ))}
-                    </div>
+                    <RichContent
+                      content={content}
+                      className="mt-3 text-sm leading-6 text-slate-700"
+                    />
                   </article>
                 ))}
               </div>
